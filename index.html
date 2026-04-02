@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>META Q4 2025 | Post-Earnings Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+<style>
+:root {
+  --bg: #0F1419;
+  --surface: #161D27;
+  --surface2: #1C2535;
+  --border: #253040;
+  --border2: #2E3D52;
+  --text: #E8EDF2;
+  --text-muted: #8A9BB0;
+  --text-faint: #4A5C72;
+  --teal: #20808D;
+  --teal-lt: rgba(32,128,141,0.12);
+  --teal-glow: rgba(32,128,141,0.25);
+  --rust: #A84B2F;
+  --gold: #D19900;
+  --blue: #4A7EC4;
+  --green: #3A9E6A;
+  --red: #CC4444;
+  --purple: #8A5FC4;
+  --font: 'DM Sans', system-ui, sans-serif;
+  --mono: 'DM Mono', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:13px;line-height:1.5;min-height:100vh;}
+/* Layout */
+.app{display:grid;grid-template-rows:auto auto 1fr;min-height:100vh;}
+.header{background:var(--surface);border-bottom:1px solid var(--border);padding:10px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+.header-left{display:flex;align-items:center;gap:14px;}
+.logo{display:flex;align-items:center;gap:8px;}
+.logo svg{width:28px;height:28px;}
+.header-title{font-size:15px;font-weight:700;color:var(--text);}
+.header-sub{font-size:11px;color:var(--text-muted);font-weight:400;}
+.header-right{display:flex;align-items:center;gap:16px;font-size:11px;color:var(--text-muted);}
+.badge{padding:2px 8px;border-radius:4px;font-size:10px;font-weight:600;letter-spacing:0.04em;}
+.badge-r{background:rgba(32,128,141,0.2);color:var(--teal);border:1px solid rgba(32,128,141,0.4);}
+.badge-c{background:rgba(209,153,0,0.2);color:var(--gold);border:1px solid rgba(209,153,0,0.4);}
+.badge-g{background:rgba(58,158,106,0.2);color:var(--green);border:1px solid rgba(58,158,106,0.4);}
+.badge-ai{background:rgba(138,95,196,0.2);color:var(--purple);border:1px solid rgba(138,95,196,0.4);}
+.badge-ot{background:rgba(204,68,68,0.2);color:var(--red);border:1px solid rgba(204,68,68,0.4);}
+/* KPI Strip */
+.kpi-strip{background:var(--surface2);border-bottom:1px solid var(--border);padding:10px 20px;display:grid;grid-template-columns:repeat(8,1fr);gap:10px;overflow-x:auto;}
+.kpi-card{min-width:110px;padding:8px 10px;border-radius:6px;background:var(--surface);border:1px solid var(--border2);}
+.kpi-label{font-size:9.5px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:2px;}
+.kpi-value{font-size:18px;font-weight:700;font-family:var(--mono);line-height:1;color:var(--text);}
+.kpi-delta{margin-top:3px;font-size:10px;font-weight:500;}
+.kpi-delta.up{color:var(--green);}
+.kpi-delta.down{color:var(--red);}
+.kpi-delta.neutral{color:var(--text-muted);}
+.kpi-sub{font-size:9px;color:var(--text-faint);margin-top:1px;}
+/* Main grid */
+.main{padding:16px 20px;display:grid;grid-template-columns:repeat(12,1fr);gap:12px;align-items:start;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+.card-header{padding:10px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.card-title{font-size:11px;font-weight:700;color:var(--text);text-transform:uppercase;letter-spacing:0.04em;}
+.card-body{padding:12px 14px;}
+.col-4{grid-column:span 4;}
+.col-6{grid-column:span 6;}
+.col-8{grid-column:span 8;}
+.col-12{grid-column:span 12;}
+.col-3{grid-column:span 3;}
+/* Charts */
+.chart-wrap{position:relative;width:100%;}
+/* Tables */
+table{width:100%;border-collapse:collapse;font-size:10.5px;}
+th{padding:6px 8px;text-align:left;font-size:9.5px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;border-bottom:1px solid var(--border);white-space:nowrap;}
+th.right,td.right{text-align:right;}
+td{padding:5px 8px;border-bottom:1px solid rgba(37,48,64,0.5);color:var(--text);font-family:var(--mono);font-size:10px;}
+tr:last-child td{border-bottom:none;}
+tr:nth-child(even) td{background:rgba(22,29,39,0.4);}
+tr.current-q td{background:rgba(32,128,141,0.08);color:var(--teal);}
+tr.current-q td:first-child{font-weight:700;color:var(--text);}
+td.beat{color:var(--green);}
+td.miss{color:var(--red);}
+td.label-cell{font-family:var(--font);color:var(--text);font-size:10.5px;}
+/* Debate / commentary */
+.debate-row{padding:8px 0;border-bottom:1px solid var(--border);}
+.debate-row:last-child{border-bottom:none;}
+.debate-q{font-size:10.5px;font-weight:600;color:var(--text);margin-bottom:3px;}
+.debate-v{font-size:10px;color:var(--text-muted);line-height:1.5;}
+.verdict{display:inline-flex;align-items:center;gap:4px;font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:3px;margin-right:6px;}
+.v-pos{background:rgba(58,158,106,0.2);color:var(--green);}
+.v-neg{background:rgba(204,68,68,0.2);color:var(--red);}
+.v-unres{background:rgba(209,153,0,0.2);color:var(--gold);}
+/* Guidance box */
+.guide-item{padding:8px;border-radius:6px;background:var(--surface2);border:1px solid var(--border2);margin-bottom:8px;}
+.guide-item:last-child{margin-bottom:0;}
+.guide-metric{font-size:10px;font-weight:700;color:var(--teal);margin-bottom:2px;}
+.guide-range{font-size:13px;font-weight:700;font-family:var(--mono);color:var(--text);}
+.guide-vs{font-size:9.5px;color:var(--text-muted);margin-top:2px;}
+/* Legend */
+.legend-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:9.5px;color:var(--text-muted);}
+.legend-item{display:flex;align-items:center;gap:4px;}
+.legend-dot{width:8px;height:8px;border-radius:2px;}
+/* Tooltip */
+.tooltip-popup{position:fixed;z-index:9999;pointer-events:none;background:var(--surface2);border:1px solid var(--border2);border-radius:8px;padding:10px 12px;max-width:280px;box-shadow:0 8px 32px rgba(0,0,0,0.4);font-size:10.5px;line-height:1.5;display:none;}
+.tt-metric{font-weight:700;color:var(--text);margin-bottom:4px;font-size:12px;}
+.tt-value{font-family:var(--mono);font-size:14px;font-weight:700;color:var(--teal);margin-bottom:6px;}
+.tt-row{display:flex;justify-content:space-between;gap:12px;margin-bottom:2px;color:var(--text-muted);}
+.tt-key{font-weight:600;color:var(--text-muted);}
+.tt-val{color:var(--text);}
+.tt-note{margin-top:6px;padding-top:6px;border-top:1px solid var(--border);font-size:9.5px;color:var(--text-muted);font-style:italic;}
+.tt-flag{display:inline-block;padding:1px 5px;border-radius:3px;font-size:9px;font-weight:700;margin-right:3px;margin-bottom:2px;}
+/* Source bar */
+.source-bar{grid-column:span 12;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 14px;font-size:9px;color:var(--text-faint);line-height:1.6;}
+.source-bar a{color:var(--teal);text-decoration:none;}
+/* Sparkline cell */
+.sparkline-cell{width:60px;height:20px;display:inline-block;vertical-align:middle;}
+/* Scrollbar */
+::-webkit-scrollbar{width:6px;height:6px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+/* One-time flag */
+.ot-flag{font-size:8.5px;color:var(--red);margin-left:4px;vertical-align:middle;}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ── HEADER ─────────────────────────────────────────────────────────── -->
+<header class="header">
+  <div class="header-left">
+    <div class="logo">
+      <svg viewBox="0 0 28 28" fill="none" aria-label="META Dashboard">
+        <rect width="28" height="28" rx="6" fill="#1B2A3A"/>
+        <text x="4" y="20" font-family="sans-serif" font-size="14" font-weight="700" fill="#20808D">M</text>
+        <rect x="16" y="8" width="8" height="12" rx="2" fill="#20808D" opacity="0.7"/>
+      </svg>
+    </div>
+    <div>
+      <div class="header-title">META PLATFORMS (META)</div>
+      <div class="header-sub">Q4 2025 Post-Earnings Dashboard · Earnings Date: Jan 28, 2026 · Report: Apr 2, 2026</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="legend-row">
+      <div class="legend-item"><span class="badge badge-r">R</span> Reported</div>
+      <div class="legend-item"><span class="badge badge-c">C</span> Consensus</div>
+      <div class="legend-item"><span class="badge badge-g">G</span> Guidance</div>
+      <div class="legend-item"><span class="badge badge-ai">AI</span> Analyst Inference</div>
+      <div class="legend-item"><span class="badge badge-ot">OT</span> One-time</div>
+    </div>
+  </div>
+</header>
+
+<!-- ── KPI STRIP ──────────────────────────────────────────────────────── -->
+<div class="kpi-strip">
+  <div class="kpi-card">
+    <div class="kpi-label">Revenue <span class="badge badge-r">R</span></div>
+    <div class="kpi-value">$59.9B</div>
+    <div class="kpi-delta up">▲ +24% YoY</div>
+    <div class="kpi-sub">vs C ~$58.5B | +2.5% beat</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Diluted EPS <span class="badge badge-r">R</span></div>
+    <div class="kpi-value">$8.88</div>
+    <div class="kpi-delta up">▲ +11% YoY</div>
+    <div class="kpi-sub">vs C $8.22 | +8% beat</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Op Margin <span class="badge badge-r">R</span></div>
+    <div class="kpi-value">41.3%</div>
+    <div class="kpi-delta down">▼ −700bps YoY</div>
+    <div class="kpi-sub">Q4'24: 48.3%</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">DAP <span class="badge badge-r">R</span></div>
+    <div class="kpi-value">3.58B</div>
+    <div class="kpi-delta up">▲ +7% YoY</div>
+    <div class="kpi-sub">Dec 2025 avg</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Ad Impressions <span class="badge badge-r">R</span></div>
+    <div class="kpi-value">+18%</div>
+    <div class="kpi-delta up">▲ YoY</div>
+    <div class="kpi-sub">Fastest in 9+ qtrs</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Price/Ad <span class="badge badge-r">R</span></div>
+    <div class="kpi-value">+6%</div>
+    <div class="kpi-delta down">▼ vs +14% prior Q4</div>
+    <div class="kpi-sub">Reels CPM mix-down</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Capex <span class="badge badge-r">R</span></div>
+    <div class="kpi-value">$22.1B</div>
+    <div class="kpi-delta down">▲ FY25: $72.2B</div>
+    <div class="kpi-sub">'26 guide $115–135B</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">FCF <span class="badge badge-r">R</span></div>
+    <div class="kpi-value">$14.1B</div>
+    <div class="kpi-delta neutral">→ FY25: $43.6B</div>
+    <div class="kpi-sub">23.5% FCF margin</div>
+  </div>
+</div>
+
+<!-- ── MAIN GRID ──────────────────────────────────────────────────────── -->
+<div class="main">
+
+  <!-- Revenue 8Q chart -->
+  <div class="card col-8">
+    <div class="card-header">
+      <div class="card-title">Revenue — 8-Quarter Trend ($B) <span class="badge badge-r">R</span></div>
+      <div class="legend-row">
+        <div class="legend-item"><span class="legend-dot" style="background:var(--teal)"></span>Revenue</div>
+        <div class="legend-item"><span class="legend-dot" style="background:rgba(32,128,141,0.3)"></span>YoY Growth %</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="chart-wrap" style="height:200px"><canvas id="revenueChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Guidance box -->
+  <div class="card col-4">
+    <div class="card-header">
+      <div class="card-title">Guidance / Revision Box <span class="badge badge-g">G</span></div>
+    </div>
+    <div class="card-body">
+      <div class="guide-item">
+        <div class="guide-metric">Q1 2026 Revenue Guide</div>
+        <div class="guide-range">$53.5 – $56.5B</div>
+        <div class="guide-vs">vs C ~$51.3B · +7% beat at midpoint · 4% FX tailwind</div>
+      </div>
+      <div class="guide-item">
+        <div class="guide-metric">FY2026 Total Expenses</div>
+        <div class="guide-range">$162 – $169B</div>
+        <div class="guide-vs">+40–44% YoY vs FY25 $117.7B · AI infra dominant</div>
+      </div>
+      <div class="guide-item">
+        <div class="guide-metric">FY2026 Capex</div>
+        <div class="guide-range">$115 – $135B</div>
+        <div class="guide-vs">Near-doubles FY25 $72.2B · Meta Superintelligence Labs</div>
+      </div>
+      <div class="guide-item">
+        <div class="guide-metric">FY2026 Op Income</div>
+        <div class="guide-range">&gt; $83.3B (FY25)</div>
+        <div class="guide-vs">Committed to operating leverage on higher rev base</div>
+      </div>
+      <div class="guide-item">
+        <div class="guide-metric">FY2026 Tax Rate</div>
+        <div class="guide-range">13 – 16%</div>
+        <div class="guide-vs">Midpoint 14.5% · OECD Pillar Two compliance</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Op Margin + Operating Income -->
+  <div class="card col-6">
+    <div class="card-header">
+      <div class="card-title">Operating Income & Margin <span class="badge badge-r">R</span></div>
+    </div>
+    <div class="card-body">
+      <div class="chart-wrap" style="height:180px"><canvas id="marginChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- EPS -->
+  <div class="card col-6">
+    <div class="card-header">
+      <div class="card-title">Diluted EPS — 8Q <span class="badge badge-r">R</span></div>
+      <div style="font-size:9px;color:var(--red)">⚠ Q3 2025: one-time tax distortion</div>
+    </div>
+    <div class="card-body">
+      <div class="chart-wrap" style="height:180px"><canvas id="epsChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- KPI Table -->
+  <div class="card col-8">
+    <div class="card-header">
+      <div class="card-title">8-Quarter KPI Summary Table <span class="badge badge-r">R</span></div>
+    </div>
+    <div class="card-body" style="overflow-x:auto;">
+      <table id="kpiTable">
+        <thead>
+          <tr>
+            <th>Quarter</th>
+            <th class="right">Rev ($B)</th>
+            <th class="right">Rev YoY</th>
+            <th class="right">Op Mgn</th>
+            <th class="right">Dil EPS</th>
+            <th class="right">DAP (B)</th>
+            <th class="right">Imp YoY</th>
+            <th class="right">P/Ad YoY</th>
+            <th class="right">CapEx $B</th>
+            <th class="right">FCF $B</th>
+          </tr>
+        </thead>
+        <tbody id="kpiBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Segment minis -->
+  <div class="card col-4">
+    <div class="card-header">
+      <div class="card-title">Segment Mini — Q4 2025 <span class="badge badge-r">R</span></div>
+    </div>
+    <div class="card-body">
+      <table>
+        <thead><tr><th>Segment / Item</th><th class="right">Q4 2025</th><th class="right">YoY</th></tr></thead>
+        <tbody>
+          <tr><td class="label-cell">FoA Revenue</td><td class="right">$58.94B</td><td class="right beat">+25%</td></tr>
+          <tr><td class="label-cell">FoA Ad Revenue</td><td class="right">$58.14B</td><td class="right beat">+24%</td></tr>
+          <tr><td class="label-cell">FoA Other Rev</td><td class="right">$0.80B</td><td class="right beat">+54%</td></tr>
+          <tr><td class="label-cell">FoA Op Income</td><td class="right">$30.77B</td><td class="right beat">+9%</td></tr>
+          <tr><td class="label-cell">FoA Op Margin</td><td class="right">52.2%</td><td class="right miss">−770bps</td></tr>
+          <tr><td class="label-cell" style="padding-top:8px;color:var(--text-muted);font-size:9px">REALITY LABS</td><td></td><td></td></tr>
+          <tr><td class="label-cell">RL Revenue</td><td class="right">$0.955B</td><td class="right miss">−12%</td></tr>
+          <tr><td class="label-cell">RL Op Loss</td><td class="right" style="color:var(--red)">$(6.02)B</td><td class="right miss">+21%</td></tr>
+          <tr><td class="label-cell" style="padding-top:8px;color:var(--text-muted);font-size:9px">FULL YEAR 2025</td><td></td><td></td></tr>
+          <tr><td class="label-cell">FY25 Revenue</td><td class="right">$201.0B</td><td class="right beat">+22%</td></tr>
+          <tr><td class="label-cell">FY25 FoA Op Inc</td><td class="right">$102.5B</td><td class="right beat">+18%</td></tr>
+          <tr><td class="label-cell">FY25 RL Loss</td><td class="right" style="color:var(--red)">$(19.2)B</td><td class="right miss">widen</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Ad metrics -->
+  <div class="card col-6">
+    <div class="card-header">
+      <div class="card-title">Ad Metrics — Impressions & Price/Ad YoY <span class="badge badge-r">R</span></div>
+    </div>
+    <div class="card-body">
+      <div class="chart-wrap" style="height:170px"><canvas id="adChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- DAP -->
+  <div class="card col-6">
+    <div class="card-header">
+      <div class="card-title">Daily Active People (DAP) — Billions <span class="badge badge-r">R</span></div>
+    </div>
+    <div class="card-body">
+      <div class="chart-wrap" style="height:170px"><canvas id="dapChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Capex / FCF -->
+  <div class="card col-6">
+    <div class="card-header">
+      <div class="card-title">CapEx vs FCF — 8Q ($B) <span class="badge badge-r">R</span></div>
+    </div>
+    <div class="card-body">
+      <div class="chart-wrap" style="height:170px"><canvas id="capexChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Debate Monitor -->
+  <div class="card col-6">
+    <div class="card-header">
+      <div class="card-title">Debate Monitor <span class="badge badge-ai">AI</span></div>
+    </div>
+    <div class="card-body">
+      <div class="debate-row">
+        <div class="debate-q"><span class="verdict v-pos">POSITIVE</span>Revenue &amp; EPS beat; Q1 2026 guide +7% above consensus</div>
+        <div class="debate-v">Ad engine intact. Impression acceleration (+18% YoY) with price/ad +6% delivers +24% ad rev. Q1'26 guide $55B vs street $51.3B — major positive. <span class="badge badge-r">R</span></div>
+      </div>
+      <div class="debate-row">
+        <div class="debate-q"><span class="verdict v-unres">UNRESOLVED</span>2026 capex $115–135B — near-doubling. FCF turns negative at midpoint</div>
+        <div class="debate-v">Near-doubling from $72B signals aggressive AI build. At $125B midpoint capex vs ~$115B op CF, FCF could turn negative. Market gave benefit of doubt (+10% AH). <span class="badge badge-g">G</span></div>
+      </div>
+      <div class="debate-row">
+        <div class="debate-q"><span class="verdict v-neg">NEGATIVE</span>Op margin 41.3% vs 48.3% a year ago — structural compression</div>
+        <div class="debate-v">Expenses +40% vs revenue +24%. Management committed to above-FY25 op income in FY26 but requires ~$250B revenue. Monitor Q1/Q2 2026 margin trajectory. <span class="badge badge-r">R</span></div>
+      </div>
+      <div class="debate-row">
+        <div class="debate-q"><span class="verdict v-neg">NEGATIVE</span>Reality Labs losses widened; no path to profitability</div>
+        <div class="debate-v">RL Q4 loss $(6.0)B vs $(5.0)B prior year. FY25 $(19.2)B. Guided "similar" in FY26. Revenue −12% YoY (Quest 3S lap). <span class="badge badge-r">R</span></div>
+      </div>
+      <div class="debate-row">
+        <div class="debate-q"><span class="verdict v-unres">UNRESOLVED</span>Meta AI ~1B MAU — monetization model TBD</div>
+        <div class="debate-v">MZ: "Meta AI most used AI assistant." $10B AI video run rate disclosed. No consumer AI monetization path articulated. Key long-term watch. <span class="badge badge-ai">AI</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Beat/miss vs consensus table -->
+  <div class="card col-12">
+    <div class="card-header">
+      <div class="card-title">Q4 2025 Beat/Miss vs Consensus <span class="badge badge-r">R</span> vs <span class="badge badge-c">C</span></div>
+      <div style="font-size:9px;color:var(--text-muted)">Hover rows for tooltip details</div>
+    </div>
+    <div class="card-body" style="overflow-x:auto;">
+      <table id="beatMissTable">
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th class="right">Reported (R)</th>
+            <th class="right">Consensus (C)</th>
+            <th class="right">Beat / Miss</th>
+            <th class="right">Beat %</th>
+            <th class="right">Prior Year</th>
+            <th class="right">YoY Δ</th>
+            <th>Commentary</th>
+          </tr>
+        </thead>
+        <tbody id="beatMissBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Source bar -->
+  <div class="source-bar col-12">
+    <strong style="color:var(--text-muted)">SOURCES:</strong>
+    Meta Q4 &amp; FY2025 Earnings Release Jan 28, 2026 (<a href="https://www.prnewswire.com/news-releases/meta-reports-fourth-quarter-and-full-year-2025-results-302673127.html" target="_blank" rel="noopener">PRNewswire</a>) ·
+    Meta Investor Relations (<a href="https://investor.atmeta.com" target="_blank" rel="noopener">investor.atmeta.com</a>) ·
+    StockAnalysis quarterly financials (<a href="https://stockanalysis.com/stocks/meta/financials/?p=quarterly" target="_blank" rel="noopener">stockanalysis.com</a>) ·
+    AlphaQuery EPS history (<a href="https://www.alphaquery.com/stock/META/earnings-history" target="_blank" rel="noopener">alphaquery.com</a>) ·
+    Marketing Dive Q4 ad stats (<a href="https://www.marketingdive.com/news/3-advertising-stats-from-metas-record-holiday-25-period/810818/" target="_blank" rel="noopener">marketingdive.com</a>) ·
+    Business Insider Q4 2025 takeaways (<a href="https://www.businessinsider.com/meta-q4-2025-earnings-ai-investments-capex-2026-1" target="_blank" rel="noopener">businessinsider.com</a>).
+    <br>
+    <strong style="color:var(--text-faint)">LABELS:</strong> R=Reported (filed/official) | C=Consensus (public sell-side, unverified) | G=Company Guidance | AI=Analyst Inference from public data | OT=One-time item.
+    Consensus figures marked C or AI are analyst inferences and should not be treated as verified consensus. Q3 2025 EPS distorted by ~$18.9B one-time IRS/OECD tax charge. No proprietary data sources or internal tools referenced.
+    This dashboard is for informational purposes only and does not constitute investment advice.
+  </div>
+
+</div><!-- /main -->
+</div><!-- /app -->
+
+<!-- Tooltip -->
+<div class="tooltip-popup" id="tooltip"></div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const quarters = ['Q1 2024','Q2 2024','Q3 2024','Q4 2024','Q1 2025','Q2 2025','Q3 2025','Q4 2025'];
+const isCurrentQ = [0,0,0,0,0,0,0,1];  // Q4 2025 is current
+
+const revenue   = [36.455, 39.071, 40.589, 48.385, 42.314, 47.516, 51.242, 59.893];
+const revYoY    = [27.3, 22.1, 18.9, 20.6, 16.1, 21.6, 26.3, 23.8]; // %
+const opInc     = [13.818, 14.847, 17.350, 23.365, 17.555, 20.441, 20.535, 24.745];
+const opMgn     = [37.9, 38.0, 42.7, 48.3, 41.5, 43.0, 40.1, 41.3]; // %
+const dilEPS    = [4.71, 5.16, 6.03, 8.02, 6.43, 7.14, 1.05, 8.88]; // Q3'25 one-time distorted
+const dap       = [3.24, 3.27, 3.29, 3.35, 3.43, 3.48, 3.54, 3.58]; // billions
+const impYoY    = [null, 10, 7, 6, 5, 11, 15, 18]; // %  Q1 2024 not disclosed
+const priceAdYoY= [6, 10, 11, 14, 10, 9, 10, 6]; // %  Q1 2024 AI est
+const capex     = [8.5, 8.5, 9.2, 14.84, 13.74, 19.31, 17.90, 22.14];
+const fcf       = [12.846, 11.197, 16.466, 13.563, 11.085, 9.023, 11.170, 14.077];
+const oneTimeFl = [0,0,0,0,0,0,1,0]; // Q3 2025 one-time flag
+
+// EPS consensus
+const epsConsensus = [4.32, 4.70, 5.19, 6.68, 5.33, 5.75, null, 8.22];
+
+// Beat/miss table data
+const beatMiss = [
+  {m:'Revenue ($B)',        r:'$59.89B', c:'~$58.45B', bm:'+$1.44B', bp:'+2.5%', py:'$48.39B', yoy:'+23.8%', note:'Record Q4; holiday ad demand + AI targeting. Constant currency +23%.'},
+  {m:'Advertising Rev ($B)',r:'$58.14B', c:'~$57.0B',  bm:'+$1.14B', bp:'+2.0%', py:'$46.78B', yoy:'+24.3%', note:'97% of total; impressions +18%, price/ad +6%.'},
+  {m:'FoA Revenue ($B)',    r:'$58.94B', c:'—',        bm:'—',        bp:'—',     py:'$47.30B', yoy:'+24.6%', note:'Includes WhatsApp Biz +54% YoY.'},
+  {m:'Reality Labs Rev ($B)',r:'$0.955B',c:'~$1.0B',   bm:'−$0.05B',  bp:'−4.8%', py:'$1.083B', yoy:'−11.8%', note:'Quest 3S lap; retailer pull-fwd to Q3.'},
+  {m:'Operating Income ($B)',r:'$24.75B',c:'~$24.1B',  bm:'+$0.65B', bp:'+2.7%', py:'$23.37B', yoy:'+5.9%',  note:'Op margin 41.3% vs 48.3%; expenses +40%.'},
+  {m:'Op Margin (%)',       r:'41.3%',   c:'~42.0%',   bm:'−70bps',   bp:'−1.7%', py:'48.3%',   yoy:'−700bps',note:'Cost acceleration deliberate; AI build-out.'},
+  {m:'Diluted EPS',         r:'$8.88',   c:'~$8.22',   bm:'+$0.66',   bp:'+8.0%', py:'$8.02',   yoy:'+10.7%', note:'Tax rate 10%; SBC $5.9B; shares 2,565M.'},
+  {m:'DAP (billions)',      r:'3.58B',   c:'~3.54B',   bm:'+40M',     bp:'+1.1%', py:'3.35B',   yoy:'+6.9%',  note:'Steady +40M/qtr sequential; AI engagement.'},
+  {m:'Ad Impressions YoY', r:'+18%',    c:'~+15%',    bm:'+~300bps', bp:'n/a',   py:'+6%',     yoy:'—',      note:'Fastest in 9+ quarters; Reels driving volume.'},
+  {m:'Price/Ad YoY',       r:'+6%',     c:'~+8%',     bm:'−~200bps', bp:'n/a',   py:'+14%',    yoy:'—',      note:'Reels CPM mix-down; blended rate decelerated.'},
+  {m:'Capex ($B)',         r:'$22.14B', c:'~$21.8B',  bm:'+$0.34B',  bp:'+1.6%', py:'$14.84B', yoy:'+49.2%', note:'FY25 total $72.2B; 2026 guided $115–135B.'},
+  {m:'FCF ($B)',           r:'$14.08B', c:'~$13.5B',  bm:'+$0.58B',  bp:'+4.3%', py:'$13.15B', yoy:'+7.1%',  note:'FCF margin 23.5%; FY25 FCF $43.6B.'},
+];
+
+// ── CHART DEFAULTS ────────────────────────────────────────────────────────────
+Chart.defaults.color = '#8A9BB0';
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+Chart.defaults.font.size = 10;
+
+const TEAL = '#20808D', RUST = '#A84B2F', GOLD = '#D19900', BLUE = '#4A7EC4', GREEN = '#3A9E6A', RED = '#CC4444', PURPLE = '#8A5FC4';
+const TEAL_A20 = 'rgba(32,128,141,0.20)', TEAL_A40 = 'rgba(32,128,141,0.40)';
+const GOLD_A20 = 'rgba(209,153,0,0.2)';
+
+function gridOpts(yId='y'){
+  return {x:{grid:{color:'rgba(37,48,64,0.6)',drawTicks:false},border:{display:false}},
+          [yId]:{grid:{color:'rgba(37,48,64,0.6)',drawTicks:false},border:{display:false}}};
+}
+
+function tooltipPlugin(){
+  return {
+    callbacks:{
+      label:ctx=>`${ctx.dataset.label}: ${ctx.parsed.y != null ? ctx.parsed.y : 'n/a'}`,
+    },
+    backgroundColor:'rgba(22,29,39,0.95)',
+    borderColor:'rgba(46,61,82,1)',
+    borderWidth:1,
+    titleColor:'#E8EDF2',
+    bodyColor:'#8A9BB0',
+    padding:10,
+    cornerRadius:6,
+  };
+}
+
+// ── REVENUE CHART ─────────────────────────────────────────────────────────────
+new Chart(document.getElementById('revenueChart'),{
+  type:'bar',
+  data:{
+    labels:quarters,
+    datasets:[
+      {type:'bar',label:'Revenue ($B)',data:revenue,backgroundColor:quarters.map((_,i)=>i===7?TEAL:TEAL_A40),borderColor:quarters.map((_,i)=>i===7?TEAL:TEAL_A20),borderWidth:1,yAxisID:'y',order:2,borderRadius:3},
+      {type:'line',label:'YoY Growth %',data:revYoY,borderColor:GOLD,backgroundColor:'transparent',pointBackgroundColor:GOLD,pointRadius:4,pointHoverRadius:6,yAxisID:'y1',tension:0.3,order:1},
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    interaction:{mode:'index',intersect:false},
+    scales:{
+      y:{position:'left',grid:{color:'rgba(37,48,64,0.5)',drawTicks:false},border:{display:false},ticks:{callback:v=>`$${v}B`,color:'#8A9BB0'}},
+      y1:{position:'right',grid:{display:false},border:{display:false},ticks:{callback:v=>`${v}%`,color:GOLD},min:0,max:40},
+      x:{grid:{display:false},border:{display:false}},
+    },
+    plugins:{tooltip:tooltipPlugin(),legend:{display:false}},
+  }
+});
+
+// ── MARGIN CHART ──────────────────────────────────────────────────────────────
+new Chart(document.getElementById('marginChart'),{
+  type:'bar',
+  data:{
+    labels:quarters,
+    datasets:[
+      {type:'bar',label:'Op Income ($B)',data:opInc,backgroundColor:quarters.map((_,i)=>i===7?'rgba(32,128,141,0.8)':'rgba(32,128,141,0.35)'),yAxisID:'y',borderRadius:3,order:2},
+      {type:'line',label:'Op Margin %',data:opMgn,borderColor:RUST,backgroundColor:'transparent',pointBackgroundColor:RUST,pointRadius:4,pointHoverRadius:6,yAxisID:'y1',tension:0.3,order:1},
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    interaction:{mode:'index',intersect:false},
+    scales:{
+      y:{position:'left',grid:{color:'rgba(37,48,64,0.5)',drawTicks:false},border:{display:false},ticks:{callback:v=>`$${v}B`}},
+      y1:{position:'right',grid:{display:false},border:{display:false},ticks:{callback:v=>`${v}%`,color:RUST},min:30,max:55},
+      x:{grid:{display:false},border:{display:false}},
+    },
+    plugins:{tooltip:tooltipPlugin(),legend:{display:false}},
+  }
+});
+
+// ── EPS CHART ─────────────────────────────────────────────────────────────────
+new Chart(document.getElementById('epsChart'),{
+  type:'bar',
+  data:{
+    labels:quarters,
+    datasets:[
+      {label:'Diluted EPS (R)',data:dilEPS,backgroundColor:quarters.map((_,i)=>oneTimeFl[i]?'rgba(204,68,68,0.5)':i===7?TEAL:'rgba(32,128,141,0.35)'),borderRadius:3,order:2,yAxisID:'y'},
+      {label:'Consensus EPS (C)',type:'line',data:epsConsensus,borderColor:GOLD,backgroundColor:'transparent',pointBackgroundColor:GOLD,pointRadius:4,pointHoverRadius:6,tension:0.2,order:1,yAxisID:'y',borderDash:[4,2]},
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    interaction:{mode:'index',intersect:false},
+    scales:{
+      y:{grid:{color:'rgba(37,48,64,0.5)',drawTicks:false},border:{display:false},ticks:{callback:v=>`$${v}`},min:0},
+      x:{grid:{display:false},border:{display:false}},
+    },
+    plugins:{
+      tooltip:tooltipPlugin(),
+      legend:{display:false},
+      annotation:{annotations:{
+        q3note:{type:'label',xValue:'Q3 2025',yValue:1.05,content:'⚠ One-time tax',color:RED,font:{size:9},backgroundColor:'rgba(204,68,68,0.15)',padding:4}
+      }}
+    },
+  }
+});
+
+// ── AD METRICS CHART ──────────────────────────────────────────────────────────
+new Chart(document.getElementById('adChart'),{
+  type:'bar',
+  data:{
+    labels:quarters,
+    datasets:[
+      {label:'Impressions YoY %',data:impYoY,backgroundColor:quarters.map((_,i)=>i===7?'rgba(32,128,141,0.8)':'rgba(32,128,141,0.35)'),borderRadius:3,yAxisID:'y',order:2},
+      {label:'Price/Ad YoY %',type:'line',data:priceAdYoY,borderColor:RUST,backgroundColor:'transparent',pointBackgroundColor:RUST,pointRadius:4,pointHoverRadius:6,tension:0.3,yAxisID:'y',order:1},
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    interaction:{mode:'index',intersect:false},
+    scales:{
+      y:{grid:{color:'rgba(37,48,64,0.5)',drawTicks:false},border:{display:false},ticks:{callback:v=>`${v}%`},min:0},
+      x:{grid:{display:false},border:{display:false}},
+    },
+    plugins:{tooltip:tooltipPlugin(),legend:{display:false}},
+  }
+});
+
+// ── DAP CHART ─────────────────────────────────────────────────────────────────
+new Chart(document.getElementById('dapChart'),{
+  type:'line',
+  data:{
+    labels:quarters,
+    datasets:[{
+      label:'DAP (billions)',data:dap,
+      borderColor:TEAL,backgroundColor:TEAL_A20,
+      pointBackgroundColor:quarters.map((_,i)=>i===7?TEAL:'rgba(32,128,141,0.6)'),
+      pointRadius:quarters.map((_,i)=>i===7?6:4),
+      fill:true,tension:0.3,
+    }]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    scales:{
+      y:{grid:{color:'rgba(37,48,64,0.5)',drawTicks:false},border:{display:false},ticks:{callback:v=>`${v}B`},min:3.1,max:3.7},
+      x:{grid:{display:false},border:{display:false}},
+    },
+    plugins:{tooltip:tooltipPlugin(),legend:{display:false}},
+  }
+});
+
+// ── CAPEX / FCF CHART ─────────────────────────────────────────────────────────
+new Chart(document.getElementById('capexChart'),{
+  type:'bar',
+  data:{
+    labels:quarters,
+    datasets:[
+      {label:'CapEx ($B)',data:capex,backgroundColor:'rgba(168,75,47,0.6)',borderRadius:3,yAxisID:'y',order:2},
+      {label:'FCF ($B)',type:'line',data:fcf,borderColor:GREEN,backgroundColor:'transparent',pointBackgroundColor:GREEN,pointRadius:4,pointHoverRadius:6,tension:0.3,yAxisID:'y',order:1},
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    interaction:{mode:'index',intersect:false},
+    scales:{
+      y:{grid:{color:'rgba(37,48,64,0.5)',drawTicks:false},border:{display:false},ticks:{callback:v=>`$${v}B`},min:0},
+      x:{grid:{display:false},border:{display:false}},
+    },
+    plugins:{tooltip:tooltipPlugin(),legend:{display:false}},
+  }
+});
+
+// ── KPI TABLE ─────────────────────────────────────────────────────────────────
+const kpiBody = document.getElementById('kpiBody');
+const kpiRows = quarters.map((q,i)=>({
+  q,rev:revenue[i],revYoY:revYoY[i],opMgn:opMgn[i],dEPS:dilEPS[i],
+  dap:dap[i],impYoY:impYoY[i],priceAdYoY:priceAdYoY[i],capex:capex[i],fcf:fcf[i],
+  isOT:oneTimeFl[i],isCurr:isCurrentQ[i]
+}));
+
+kpiRows.forEach(row=>{
+  const tr = document.createElement('tr');
+  if(row.isCurr) tr.className='current-q';
+  const fmt = (v,suffix='',prefix='')=>v!=null?`${prefix}${v}${suffix}`:'—';
+  const colorYoY = v => v >= 20 ? 'beat' : v >= 10 ? '' : 'miss';
+  tr.innerHTML = `
+    <td class="label-cell">${row.q}${row.isOT?'<span class="ot-flag">⚠OT</span>':''}</td>
+    <td class="right">$${row.rev.toFixed(1)}B</td>
+    <td class="right ${colorYoY(row.revYoY)}">+${row.revYoY}%</td>
+    <td class="right ${row.opMgn>=42?'beat':row.opMgn<40?'miss':''}">${row.opMgn.toFixed(1)}%</td>
+    <td class="right ${row.isOT?'miss':''}">${row.isOT?'$'+row.dEPS+' ⚠':'$'+row.dEPS}</td>
+    <td class="right">${row.dap.toFixed(2)}B</td>
+    <td class="right ${row.impYoY>=15?'beat':row.impYoY<8?'miss':''}">${row.impYoY!=null?'+'+row.impYoY+'%':'—'}</td>
+    <td class="right ${row.priceAdYoY>=10?'beat':row.priceAdYoY<7?'miss':''}">+${row.priceAdYoY}%</td>
+    <td class="right">$${row.capex.toFixed(1)}B</td>
+    <td class="right ${row.fcf>=15?'beat':row.fcf<10?'miss':''}">$${row.fcf.toFixed(1)}B</td>
+  `;
+  kpiBody.appendChild(tr);
+});
+
+// ── BEAT/MISS TABLE ───────────────────────────────────────────────────────────
+const beatMissBody = document.getElementById('beatMissBody');
+beatMiss.forEach((row,i)=>{
+  const tr = document.createElement('tr');
+  const isBeat = row.bm.startsWith('+');
+  const isMiss = row.bm.startsWith('−') || row.bm.startsWith('-');
+  tr.innerHTML = `
+    <td class="label-cell">${row.m}</td>
+    <td class="right">${row.r}</td>
+    <td class="right" style="color:var(--text-muted)">${row.c}</td>
+    <td class="right ${isBeat?'beat':isMiss?'miss':''}">${row.bm}</td>
+    <td class="right ${isBeat?'beat':isMiss?'miss':''}">${row.bp}</td>
+    <td class="right" style="color:var(--text-muted)">${row.py}</td>
+    <td class="right">${row.yoy}</td>
+    <td class="label-cell" style="font-family:var(--font);font-size:10px;color:var(--text-muted)">${row.note}</td>
+  `;
+  // Tooltip on hover
+  tr.style.cursor = 'pointer';
+  tr.addEventListener('mousemove', e => showTooltip(e, row));
+  tr.addEventListener('mouseleave', () => hideTooltip());
+  beatMissBody.appendChild(tr);
+});
+
+// ── TOOLTIP ───────────────────────────────────────────────────────────────────
+const ttEl = document.getElementById('tooltip');
+function showTooltip(e, row){
+  const isBeat = row.bm.startsWith('+');
+  const isMiss = row.bm.startsWith('−') || row.bm.startsWith('-');
+  ttEl.innerHTML = `
+    <div class="tt-metric">${row.m}</div>
+    <div class="tt-value">${row.r}</div>
+    <div class="tt-row"><span class="tt-key">Label</span><span class="tt-val"><span class="badge badge-r">R</span> Reported</span></div>
+    <div class="tt-row"><span class="tt-key">vs Consensus</span><span class="tt-val ${isBeat?'beat':isMiss?'miss':''}">${row.bm} (${row.bp})</span></div>
+    <div class="tt-row"><span class="tt-key">Prior Year</span><span class="tt-val">${row.py}</span></div>
+    <div class="tt-row"><span class="tt-key">YoY Δ</span><span class="tt-val">${row.yoy}</span></div>
+    <div class="tt-note">${row.note}<br><em>Source: Meta Q4 2025 Earnings Release Jan 28 2026 · investor.atmeta.com</em></div>
+  `;
+  ttEl.style.display = 'block';
+  positionTooltip(e);
+}
+function hideTooltip(){ ttEl.style.display='none'; }
+function positionTooltip(e){
+  let x = e.clientX+16, y = e.clientY+16;
+  const w = ttEl.offsetWidth, h = ttEl.offsetHeight;
+  if(x+w > window.innerWidth-10) x = e.clientX-w-8;
+  if(y+h > window.innerHeight-10) y = e.clientY-h-8;
+  ttEl.style.left = x+'px'; ttEl.style.top = y+'px';
+}
+document.addEventListener('mousemove', e=>{ if(ttEl.style.display!=='none') positionTooltip(e); });
+</script>
+</body>
+</html>
